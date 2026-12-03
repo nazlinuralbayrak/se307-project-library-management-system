@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library Management System - Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 24px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .label {
+      font-size: 13px;
+      color: #475569;
+    }
+    .value {
+      font-size: 24px;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Kütüphane Yönetim Sistemi — Panel</h1>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Toplam Kitap</div>
+      <div class="value">{{ stats.total_books }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Müsait Kitap</div>
+      <div class="value">{{ stats.available_books }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Aktif Ödünç</div>
+      <div class="value">{{ stats.active_loans }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Gecikmiş İade</div>
+      <div class="value">{{ stats.overdue_loans }}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Bildirimler</h2>
+    {% if notifications %}
+      <ul>
+        {% for item in notifications %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Henüz gösterilecek bildirim bulunmuyor.</p>
+    {% endif %}
+  </div>
+</body>
+</html>

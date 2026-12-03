@@ -1,0 +1,85 @@
+from pathlib import Path
+import importlib
+from flask import Flask, render_template, redirect, url_for
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE_DIR = BASE_DIR / "templates"
+STATIC_DIR = BASE_DIR / "static"
+
+app = Flask(
+    __name__,
+    template_folder=str(TEMPLATE_DIR) if TEMPLATE_DIR.exists() else "templates",
+    static_folder=str(STATIC_DIR) if STATIC_DIR.exists() else "static",
+)
+app.secret_key = "dev-secret-key-change-in-production"
+
+
+def _load_optional_module(module_name: str):
+    for candidate in (f"src.{module_name}", module_name):
+        try:
+            return importlib.import_module(candidate)
+        except ModuleNotFoundError:
+            continue
+    return None
+
+
+auth_module = _load_optional_module("auth")
+loan_service_module = _load_optional_module("loan_service")
+notification_module = _load_optional_module("notifications")
+
+
+def _get_dashboard_context() -> dict:
+    context = {
+        "stats": {
+            "total_books": 0,
+            "available_books": 0,
+            "active_loans": 0,
+            "overdue_loans": 0,
+        },
+        "notifications": [],
+    }
+    if loan_service_module and hasattr(loan_service_module, "get_dashboard_stats"):
+        try:
+            loaded_stats = loan_service_module.get_dashboard_stats()
+            if isinstance(loaded_stats, dict):
+                context["stats"].update(loaded_stats)
+        except KeyError:
+            pass
+
+    if notification_module:
+        for fn_name in ("get_notifications", "list_notifications", "get_unread_notifications"):
+            if hasattr(notification_module, fn_name):
+                context["notifications"] = getattr(notification_module, fn_name)()
+                break
+
+    return context
+
+
+@app.route("/")
+def index():
+    if (TEMPLATE_DIR / "dashboard.html").exists():
+        return render_template("dashboard.html", **_get_dashboard_context())
+    if (TEMPLATE_DIR / "login.html").exists():
+        return redirect(url_for("login"))
+    return "SE307 Library Management System is running."
+
+
+@app.route("/dashboard")
+def dashboard():
+    return render_template("dashboard.html", **_get_dashboard_context())
+
+
+if auth_module and not hasattr(auth_module, "login"):
+    @app.route("/login")
+    def login():
+        return render_template("login.html")
+
+
+if auth_module and not hasattr(auth_module, "register"):
+    @app.route("/register")
+    def register():
+        return render_template("register.html")
+
+
+if __name__ == "__main__":
+    app.run(debug=True, host="127.0.0.1", port=5000)
