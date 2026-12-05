@@ -1,6 +1,6 @@
 from pathlib import Path
 import importlib
-from flask import Flask, render_template, redirect, url_for
+from flask import Flask, render_template, redirect, url_for, request
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = BASE_DIR / "templates"
@@ -25,7 +25,9 @@ def _load_optional_module(module_name: str):
 
 auth_module = _load_optional_module("auth")
 loan_service_module = _load_optional_module("loan_service")
-notification_module = _load_optional_module("notifications")
+notification_module = _load_optional_module("notification_service")
+if auth_module and hasattr(auth_module, "auth_bp"):
+    app.register_blueprint(auth_module.auth_bp)
 
 
 def _get_dashboard_context() -> dict:
@@ -46,11 +48,18 @@ def _get_dashboard_context() -> dict:
         except KeyError:
             pass
 
+
     if notification_module:
-        for fn_name in ("get_notifications", "list_notifications", "get_unread_notifications"):
-            if hasattr(notification_module, fn_name):
-                context["notifications"] = getattr(notification_module, fn_name)()
-                break
+        if hasattr(notification_module, "create_overdue_notifications"):
+            notification_module.create_overdue_notifications()
+
+        if hasattr(notification_module, "get_notifications"):
+            context["notifications"] = notification_module.get_notifications()
+        else:
+            for fn_name in ("list_notifications", "get_unread_notifications"):
+                if hasattr(notification_module, fn_name):
+                    context["notifications"] = getattr(notification_module, fn_name)()
+                    break
 
     return context
 
@@ -79,6 +88,43 @@ if auth_module and not hasattr(auth_module, "register"):
     @app.route("/register")
     def register():
         return render_template("register.html")
+
+
+if auth_module and notification_module:
+    @app.route("/notifications", methods=["GET"])
+    @auth_module.role_required("librarian")
+    def notifications():
+        notification_module.create_overdue_notifications()
+
+        member_id = request.args.get("member_id") or None
+        start_date = request.args.get("start_date") or None
+        end_date = request.args.get("end_date") or None
+
+        error = None
+
+        try:
+            notification_list = notification_module.get_notifications(
+                limit=100,
+                member_id=member_id,
+                start_date=start_date,
+                end_date=end_date
+            )
+        except ValueError as exc:
+            notification_list = []
+            error = str(exc)
+
+        members = notification_module.get_members()
+
+        return render_template(
+            "notifications.html",
+            notifications=notification_list,
+            members=members,
+            selected_member_id=member_id or "",
+            start_date=start_date or "",
+            end_date=end_date or "",
+            error=error
+        )
+
 
 
 if __name__ == "__main__":
