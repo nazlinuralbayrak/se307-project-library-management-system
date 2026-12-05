@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification History - Library Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 30px;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin: 0;
+        }
+
+        .navigation a {
+            margin-left: 15px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 22px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 11px 18px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clear-link {
+            padding: 10px;
+            color: #475569;
+            text-decoration: none;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .status {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #dc2626;
+            margin-bottom: 15px;
+        }
+
+        .empty {
+            padding: 25px;
+            text-align: center;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="header">
+            <h1>Notification History</h1>
+
+            <div class="navigation">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Filter Notifications</h2>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <form method="GET" action="{{ url_for('notifications') }}">
+                <div class="filters">
+
+                    <div class="filter-group">
+                        <label for="member_id">Member</label>
+
+                        <select name="member_id" id="member_id">
+                            <option value="">All Members</option>
+
+                            {% for member in members %}
+                                <option value="{{ member['id'] }}"
+                                    {% if selected_member_id|int == member['id'] %}selected{% endif %}>
+                                    {{ member['name'] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="start_date">Start Date</label>
+                        <input
+                            type="date"
+                            id="start_date"
+                            name="start_date"
+                            value="{{ start_date }}">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="end_date">End Date</label>
+                        <input
+                            type="date"
+                            id="end_date"
+                            name="end_date"
+                            value="{{ end_date }}">
+                    </div>
+
+                    <button type="submit">Apply Filters</button>
+
+                    <a class="clear-link"
+                       href="{{ url_for('notifications') }}">
+                        Clear Filters
+                    </a>
+
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Notification Records</h2>
+
+            {% if notifications %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Member</th>
+                                <th>Book</th>
+                                <th>Due Date</th>
+                                <th>Notification Date</th>
+                                <th>Status</th>
+                                <th>Message</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in notifications %}
+                                <tr>
+                                    <td>{{ item["id"] }}</td>
+                                    <td>{{ item["member_name"] }}</td>
+                                    <td>{{ item["book_title"] }}</td>
+                                    <td>{{ item["due_date"] }}</td>
+                                    <td>{{ item["date_created"] }}</td>
+                                    <td class="status">
+                                        {{ item["status"] }}
+                                    </td>
+                                    <td>{{ item["message_text"] }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty">
+                    No notifications found for the selected filters.
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</body>
+</html>
