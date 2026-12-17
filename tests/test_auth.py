@@ -57,8 +57,11 @@ def test_register_short_password(client):
 
 
 def test_login_success(client):
-    response = login(client, "student@library.com", "student123")
-    assert b"Logged in as Sample Student" in response.data
+    response = client.post("/login", data={"email": "student@library.com",
+                                           "password": "student123"})
+    assert response.status_code == 302
+    profile = client.get("/profile")
+    assert b"Logged in as Sample Student" in profile.data
 
 
 def test_login_wrong_password(client):

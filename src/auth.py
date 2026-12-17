@@ -105,7 +105,7 @@ def login():
             session["user_id"] = user["id"]
             session["name"] = user["name"]
             session["role"] = user["role"]
-            return redirect(url_for("auth.profile"))
+            return redirect("/")
 
     return render_template("login.html")
 
