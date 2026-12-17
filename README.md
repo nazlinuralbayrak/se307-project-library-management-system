@@ -27,6 +27,11 @@ python -m venv .venv
 pip install -r requirements.txt
 flask --app app run
 ```
+### Recreating the Database
+Whenever the database schema or seed data changes, delete the existing `data/library.db` file and run the following command with the virtual environment activated:
+
+```bash
+python src/database.py
 
 ## Data
 
@@ -70,10 +75,9 @@ Every member commits their own work from their own GitHub account.
 | SQLite3 | Relational database storage | `src/database.py` |
 | pandas, Matplotlib | Statistics and dashboard charts | `src/loan_service.py`, `templates/dashboard.html` |
 | pytest | Unit testing core rules | `tests/` |
-| AI assistant (Gemini) | Project guidance, architectural setup, Git troubleshooting, drafting | Project structure, notebook drafting |
+| AI assistant (Gemini and Cloud) | Project guidance, architectural setup, Git troubleshooting, drafting | Project structure, notebook drafting |
 
 ## Reports and video
 
-- Interim report (Week 10): `reports/interim_report.pdf`
 - Final report: `reports/final_report.pdf`
 - Presentation video: link added at the final
