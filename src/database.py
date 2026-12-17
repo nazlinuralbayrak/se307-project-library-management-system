@@ -37,7 +37,8 @@ def init_db():
         author TEXT NOT NULL,
         isbn TEXT UNIQUE NOT NULL,
         total_copies INTEGER NOT NULL DEFAULT 1,
-        available_copies INTEGER NOT NULL DEFAULT 1
+        available_copies INTEGER NOT NULL DEFAULT 1,
+        category TEXT NOT NULL DEFAULT 'General'
     );
     """)
 
@@ -99,15 +100,17 @@ def seed_data():
         with open(CSV_PATH, mode="r", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
+                category = (row.get("category") or "General").strip() or "General"
                 cursor.execute("""
-                INSERT OR IGNORE INTO books (title, author, isbn, total_copies, available_copies)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT OR IGNORE INTO books (title, author, isbn, total_copies, available_copies, category)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """, (
                     row["title"],
                     row["author"],
                     row["isbn"],
                     int(row["total_copies"]),
-                    int(row["available_copies"])
+                    int(row["available_copies"]),
+                    category
                 ))
 
     conn.commit()
