@@ -1,6 +1,6 @@
 from pathlib import Path
 import importlib
-from flask import Flask, render_template, redirect, url_for, request
+from flask import Flask, render_template, redirect, url_for, request, session, flash
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = BASE_DIR / "templates"
@@ -66,14 +66,14 @@ def _get_dashboard_context() -> dict:
 
 @app.route("/")
 def index():
-    if (TEMPLATE_DIR / "dashboard.html").exists():
-        return render_template("dashboard.html", **_get_dashboard_context())
-    if (TEMPLATE_DIR / "login.html").exists():
-        return redirect(url_for("login"))
-    return "SE307 Library Management System is running."
-
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
+    if session.get("role") == "librarian":
+        return redirect(url_for("dashboard"))
+    return redirect(url_for("books"))
 
 @app.route("/dashboard")
+@auth_module.role_required("librarian")
 def dashboard():
     return render_template("dashboard.html", **_get_dashboard_context())
 
@@ -125,7 +125,33 @@ if auth_module and notification_module:
             error=error
         )
 
+if auth_module and loan_service_module:
+    @app.route("/books")
+    @auth_module.login_required
+    def books():
+        query = request.args.get("query", "").strip()
+        category = request.args.get("category", "")
+        book_list = loan_service_module.search_books(query, category)
+        active_loans = loan_service_module.get_member_active_loans(session["user_id"])
+        return render_template("books.html", books=book_list, active_loans=active_loans)
 
+    @app.route("/borrow/<int:book_id>", methods=["POST"])
+    @auth_module.login_required
+    def borrow(book_id):
+        success, message = loan_service_module.borrow_book(session["user_id"], book_id)
+        flash(message, "success" if success else "danger")
+        return redirect(url_for("books"))
+
+    @app.route("/return/<int:loan_id>", methods=["POST"])
+    @auth_module.login_required
+    def return_loan(loan_id):
+        own_loans = loan_service_module.get_member_active_loans(session["user_id"])
+        if loan_id not in [loan["loan_id"] for loan in own_loans]:
+            flash("You can only return your own loans.", "danger")
+            return redirect(url_for("books"))
+        success, message = loan_service_module.return_book(loan_id)
+        flash(message, "success" if success else "danger")
+        return redirect(url_for("books"))
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=5000)
