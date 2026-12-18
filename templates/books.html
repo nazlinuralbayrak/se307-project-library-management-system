@@ -61,14 +61,14 @@
                             <td>{{ book['author'] }}</td>
                             <td>{{ book['category'] }}</td>
                             <td>
-                                {% if book['available'] %}
+                                {% if book['available_copies'] > 0 %}
                                     <span class="badge bg-success">Available</span>
                                 {% else %}
                                     <span class="badge bg-secondary">Borrowed</span>
                                 {% endif %}
                             </td>
                             <td>
-                                {% if book['available'] %}
+                                {% if book['available_copies'] > 0 %}
                                     <form method="POST" action="/borrow/{{ book['id'] }}" style="display:inline;">
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Borrow</button>
                                     </form>
@@ -108,7 +108,7 @@
                         <tr>
                             <td>{{ loan['title'] }}</td>
                             <td>{{ loan['author'] }}</td>
-                            <td>{{ loan['borrow_date'] }}</td>
+                            <td>{{ loan['loan_date'] }}</td>
                             <td>{{ loan['due_date'] }}</td>
                             <td>
                                 <form method="POST" action="/return/{{ loan['loan_id'] }}" style="display:inline;">
