@@ -1,0 +1,21 @@
+{% if session.get("user_id") %}
+<style>
+    .lms-nav { display: flex; align-items: center; gap: 18px; padding: 10px 24px;
+               background: #212529; font-family: system-ui, sans-serif; font-size: 15px; }
+    .lms-nav .brand { color: #fff; font-weight: 600; margin-right: auto; }
+    .lms-nav a { color: #dee2e6; text-decoration: none; }
+    .lms-nav a:hover { color: #fff; }
+    .lms-nav .user { color: #adb5bd; }
+    .lms-nav .logout { border: 1px solid #6c757d; border-radius: 4px; padding: 4px 12px; }
+</style>
+<nav class="lms-nav">
+    <span class="brand">Library Management System</span>
+    <a href="{{ url_for('books') }}">Catalogue</a>
+    {% if session.get("role") == "librarian" %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('notifications') }}">Notifications</a>
+    {% endif %}
+    <span class="user">{{ session.get("name") }}</span>
+    <a class="logout" href="{{ url_for('auth.logout') }}">Logout</a>
+</nav>
+{% endif %}
