@@ -47,12 +47,12 @@ def get_member_active_loans(member_id):
     """
     conn = get_connection()
     sql = """
-        SELECT l.id, b.title, b.author, l.loan_date, l.due_date
-        FROM loans l
-        JOIN books b ON l.book_id = b.id
-        WHERE l.member_id = ? AND l.return_date IS NULL
-        ORDER BY l.due_date ASC
-    """
+    SELECT l.id AS loan_id, b.title, b.author, l.loan_date, l.due_date
+    FROM loans l
+    JOIN books b ON l.book_id = b.id
+    WHERE l.member_id = ? AND l.return_date IS NULL
+    ORDER BY l.due_date ASC
+"""
     loans = conn.execute(sql, (member_id,)).fetchall()
     conn.close()
     return loans
