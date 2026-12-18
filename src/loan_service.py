@@ -1,158 +1,156 @@
-import sqlite3
-
 import matplotlib
 matplotlib.use('Agg')
-import pandas as pd
 import matplotlib.pyplot as plt
+import pandas as pd
 import io
 import base64
+from datetime import datetime, timedelta
+from src.database import get_connection
 
-DATABASE_PATH = "data/library.db"
-
-def get_db_connection():
-    """Connects to the SQLite database and sets row factory."""
-    conn = sqlite3.connect(DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
 
 def search_books(query="", category=""):
     """
-    Searches books by title, author, or category.
-    Returns a list of matching book records.
+    Searches books by title/author and optionally filters by category.
     """
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    sql_query = "SELECT * FROM books WHERE 1=1"
+    conn = get_connection()
+    sql = "SELECT * FROM books WHERE 1=1"
     params = []
-    
+
     if query:
-        sql_query += " AND (title LIKE ? OR author LIKE ?)"
+        sql += " AND (title LIKE ? OR author LIKE ?)"
         params.extend([f"%{query}%", f"%{query}%"])
-        
-    if category:
-        sql_query += " AND category = ?"
+
+    if category and category != "All":
+        sql += " AND category = ?"
         params.append(category)
-        
-    cursor.execute(sql_query, params)
-    books = cursor.fetchall()
+
+    books = conn.execute(sql, params).fetchall()
     conn.close()
     return books
 
-from datetime import datetime, timedelta
 
-MAX_BORROW_LIMIT = 3
-LOAN_DURATION_DAYS = 14
+def get_categories():
+    """
+    Returns distinct categories from the books table.
+    """
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT DISTINCT category FROM books WHERE category IS NOT NULL ORDER BY category"
+    ).fetchall()
+    conn.close()
+    return [row["category"] for row in rows]
+
 
 def get_member_active_loans(member_id):
-    """Returns a list of currently borrowed (unreturned) books for a specific member."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    query = """
-        SELECT loans.id AS loan_id, books.id AS book_id, books.title, books.author, 
-               loans.borrow_date, loans.due_date
-        FROM loans
-        JOIN books ON loans.book_id = books.id
-        WHERE loans.member_id = ? AND loans.return_date IS NULL
     """
-    cursor.execute(query, (member_id,))
-    active_loans = cursor.fetchall()
+    Returns all active (unreturned) loans for a given member.
+    """
+    conn = get_connection()
+    sql = """
+        SELECT l.id, b.title, b.author, l.loan_date, l.due_date
+        FROM loans l
+        JOIN books b ON l.book_id = b.id
+        WHERE l.member_id = ? AND l.return_date IS NULL
+        ORDER BY l.due_date ASC
+    """
+    loans = conn.execute(sql, (member_id,)).fetchall()
     conn.close()
-    return active_loans
+    return loans
+
 
 def borrow_book(member_id, book_id):
     """
-    Processes a book loan request.
-    Checks book availability and member's maximum active loan limit.
-    Returns a tuple: (success: bool, message: str)
+    Allows a member to borrow a book if they have fewer than 3 active loans
+    and the book has available copies (> 0).
     """
-    conn = get_db_connection()
+    conn = get_connection()
     cursor = conn.cursor()
-    
-    # 1. Check if the book exists and is available
-    cursor.execute("SELECT available FROM books WHERE id = ?", (book_id,))
-    book = cursor.fetchone()
-    
-    if not book:
-        conn.close()
-        return False, "Book not found."
-        
-    if not book["available"]:
-        conn.close()
-        return False, "This book is currently unavailable."
-        
-    # 2. Check if the member reached the maximum borrow limit
+
+    # Check active loan count (max 3)
     cursor.execute(
-        "SELECT COUNT(*) AS count FROM loans WHERE member_id = ? AND return_date IS NULL",
+        "SELECT COUNT(*) FROM loans WHERE member_id = ? AND return_date IS NULL",
         (member_id,)
     )
-    active_count = cursor.fetchone()["count"]
-    
-    if active_count >= MAX_BORROW_LIMIT:
+    active_count = cursor.fetchone()[0]
+    if active_count >= 3:
         conn.close()
-        return False, f"Borrow limit reached. You can borrow up to {MAX_BORROW_LIMIT} books at once."
-        
-    # 3. Create loan record and mark book as unavailable
-    borrow_date = datetime.now().strftime("%Y-%m-%d")
-    due_date = (datetime.now() + timedelta(days=LOAN_DURATION_DAYS)).strftime("%Y-%m-%d")
-    
+        return False, "You have reached the maximum limit of 3 active loans."
+
+    # Check book availability via available_copies
+    cursor.execute("SELECT available_copies FROM books WHERE id = ?", (book_id,))
+    book = cursor.fetchone()
+    if not book or book["available_copies"] <= 0:
+        conn.close()
+        return False, "This book is currently not available."
+
+    loan_date = datetime.now().strftime("%Y-%m-%d")
+    due_date = (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%d")
+
     cursor.execute(
-        "INSERT INTO loans (member_id, book_id, borrow_date, due_date) VALUES (?, ?, ?, ?)",
-        (member_id, book_id, borrow_date, due_date)
+        "INSERT INTO loans (member_id, book_id, loan_date, due_date) VALUES (?, ?, ?, ?)",
+        (member_id, book_id, loan_date, due_date)
     )
-    cursor.execute("UPDATE books SET available = 0 WHERE id = ?", (book_id,))
-    
+    cursor.execute(
+        "UPDATE books SET available_copies = available_copies - 1 WHERE id = ?",
+        (book_id,)
+    )
+
     conn.commit()
     conn.close()
     return True, f"Book borrowed successfully. Due date: {due_date}"
 
+
 def return_book(loan_id):
     """
     Processes a book return.
-    Updates the loan's return_date and marks the book as available again.
-    Returns a tuple: (success: bool, message: str)
+    Updates the loan's return_date and increments available_copies by 1.
     """
-    conn = get_db_connection()
+    conn = get_connection()
     cursor = conn.cursor()
-    
+
     cursor.execute("SELECT book_id, return_date FROM loans WHERE id = ?", (loan_id,))
     loan = cursor.fetchone()
-    
+
     if not loan:
         conn.close()
         return False, "Loan record not found."
-        
+
     if loan["return_date"] is not None:
         conn.close()
         return False, "This book has already been returned."
-        
+
     return_date = datetime.now().strftime("%Y-%m-%d")
-    
+
     cursor.execute("UPDATE loans SET return_date = ? WHERE id = ?", (return_date, loan_id))
-    cursor.execute("UPDATE books SET available = 1 WHERE id = ?", (loan["book_id"],))
-    
+    cursor.execute(
+        "UPDATE books SET available_copies = available_copies + 1 WHERE id = ?",
+        (loan["book_id"],)
+    )
+
     conn.commit()
     conn.close()
-    return True, "Book returned successfully."   
+    return True, "Book returned successfully."
+
 
 def get_dashboard_stats():
     """
     Generates library statistics and base64-encoded charts using pandas and matplotlib.
-    Returns a dictionary with summary metrics and chart image strings.
     """
-    conn = get_db_connection()
-    
-    # Load books and loans into pandas DataFrames
+    conn = get_connection()
+
     books_df = pd.read_sql_query("SELECT * FROM books", conn)
     loans_df = pd.read_sql_query("SELECT * FROM loans", conn)
     conn.close()
-    
+
     total_books = len(books_df)
-    available_books = int(books_df["available"].sum()) if not books_df.empty else 0
+    available_books = (
+        int((books_df["available_copies"] > 0).sum())
+        if not books_df.empty and "available_copies" in books_df.columns
+        else 0
+    )
     borrowed_books = total_books - available_books
     total_loans = len(loans_df)
-    
+
     # Chart 1: Books by Category (Bar Chart)
     category_chart = None
     if not books_df.empty and "category" in books_df.columns:
@@ -164,13 +162,13 @@ def get_dashboard_stats():
         plt.ylabel("Number of Books")
         plt.xticks(rotation=30, ha="right")
         plt.tight_layout()
-        
+
         buf = io.BytesIO()
         plt.savefig(buf, format="png")
         buf.seek(0)
         category_chart = base64.b64encode(buf.getvalue()).decode("utf-8")
         plt.close()
-        
+
     # Chart 2: Book Availability Status (Pie Chart)
     status_chart = None
     if total_books > 0:
@@ -184,13 +182,13 @@ def get_dashboard_stats():
         )
         plt.title("Book Availability Ratio")
         plt.tight_layout()
-        
+
         buf = io.BytesIO()
         plt.savefig(buf, format="png")
         buf.seek(0)
         status_chart = base64.b64encode(buf.getvalue()).decode("utf-8")
         plt.close()
-        
+
     return {
         "total_books": total_books,
         "available_books": available_books,
