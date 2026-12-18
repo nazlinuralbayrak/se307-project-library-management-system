@@ -125,6 +125,22 @@ if auth_module and notification_module:
             error=error
         )
 
+if auth_module and notification_module:
+    @app.route("/my-notifications", methods=["GET"])
+    @auth_module.role_required("member")
+    def my_notifications():
+        notification_module.create_overdue_notifications()
+
+        notification_list = notification_module.get_notifications(
+            limit=100,
+            member_id=session["user_id"]
+        )
+
+        return render_template(
+            "my_notifications.html",
+            notifications=notification_list
+        )
+
 if auth_module and loan_service_module:
     @app.route("/books")
     @auth_module.login_required

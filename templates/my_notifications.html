@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Notifications - Library Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 30px;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            margin: 25px 0;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .status {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+    {% include "_navbar.html" %}
+
+    <div class="container">
+
+        <div class="header">
+            <h1>My Notifications</h1>
+            <p>View notifications related to your borrowed books.</p>
+        </div>
+
+        <div class="panel">
+            <h2>Notification History</h2>
+
+            {% if notifications %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Due Date</th>
+                                <th>Notification Date</th>
+                                <th>Status</th>
+                                <th>Message</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in notifications %}
+                                <tr>
+                                    <td>{{ item["book_title"] }}</td>
+                                    <td>{{ item["due_date"] }}</td>
+                                    <td>{{ item["date_created"] }}</td>
+                                    <td class="status">{{ item["status"] }}</td>
+                                    <td>{{ item["message_text"] }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty">
+                    You have no notifications at the moment.
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</body>
+</html>

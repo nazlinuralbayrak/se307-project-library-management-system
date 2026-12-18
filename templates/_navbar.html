@@ -11,10 +11,16 @@
 <nav class="lms-nav">
     <span class="brand">Library Management System</span>
     <a href="{{ url_for('books') }}">Catalogue</a>
+
     {% if session.get("role") == "librarian" %}
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
         <a href="{{ url_for('notifications') }}">Notifications</a>
     {% endif %}
+
+    {% if session.get("role") == "member" %}
+        <a href="{{ url_for('my_notifications') }}">My Notifications</a>
+    {% endif %}
+
     <span class="user">{{ session.get("name") }}</span>
     <a class="logout" href="{{ url_for('auth.logout') }}">Logout</a>
 </nav>
