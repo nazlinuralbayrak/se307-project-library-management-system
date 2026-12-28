@@ -25,19 +25,38 @@ cd se307-project-library-management-system
 python -m venv .venv
 # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-flask --app app run
+flask --app src.app run
 ```
+### Demo accounts (synthetic test data)
+
+The following test accounts are automatically created by `seed_data()` in `src/database.py` when the database is initialized:
+
+| Role | E-mail | Password |
+|---|---|---|
+| Librarian | `admin@library.com` | `admin123` |
+| Member | `student@library.com` | `student123` |
+
+> These are synthetic accounts for testing purposes only. Any additional accounts created via the registration page are stored only in your local `data/library.db` file.
+
 ### Recreating the Database
 Whenever the database schema or seed data changes, delete the existing `data/library.db` file and run the following command with the virtual environment activated:
 
 ```bash
 python src/database.py
+```
+
+### Running tests
+
+```bash
+pytest
+```
 
 ## Data
 
 | Data / file | Source (link) or "created by us" | Licence / terms of use |
 |---|---|---|
 | `data/library.db` | Created by us (synthetic data) | Free to use |
+| `data/sample_books.csv` | Created by us (synthetic book catalogue) | Free to use |
 
 > No real people's personal data, passwords or health records are stored.
 
@@ -46,24 +65,22 @@ python src/database.py
 ```
 ├── README.md
 ├── requirements.txt
-├── app.py               # Flask entry point
-├── src/                 # database, models, analytics, notifications
-├── templates/ static/   # web pages
-├── tests/               # tests
-├── data/                # SQLite database and data generation script
+├── src/                 # app.py (Flask entry point and role-based routing), database, OOP models, auth, loans, notifications
+├── templates/ static/   # HTML templates and styling
+├── tests/               # pytest unit tests
+├── data/                # SQLite database and sample CSV data
 ├── notebooks/           # project.ipynb
-├── reports/             # interim and final reports
 └── video.md             # link to the presentation video
 ```
 
 ## Who did what
 
-| Member | Main responsibilities | Main files / parts |
+| Member | Main responsibilities | Main files / branches |
 |---|---|---|
-| @nazlinuralbayrak | Database schema, models (OOP), synthetic data population | `src/models.py`, `src/database.py`, `data/sample_books.csv` |
-| @MehmetAlikkk | Authentication, user roles (librarian/member), session management | `src/auth.py`, `templates/login.html`, `templates/register.html` |
-| @yamanbalci | Book catalogue search, loan & return logic, statistics dashboard | `src/loan_service.py`, `templates/books.html`, `templates/dashboard.html` |
-| @Sirmen3410 | Overdue check logic, simulated e-mail notifications, log filtering | `src/notification_service.py`, `templates/notifications.html` |
+| @nazlinuralbayrak | Database schema, models (OOP), synthetic data population | `src/models.py`, `src/database.py`, `data/sample_books.csv`, `src/app.py`, `notebooks` (`feature-database-models`, `feature-app`) |
+| @MehmetAlikkk | Authentication, user roles (librarian/member), session management | `src/auth.py`, `templates/login.html`, `templates/register.html`, `templates/_navbar.html` (`feature-auth`, `feature-navbar`) |
+| @yamanbalci | Book catalogue search, loan & return logic, statistics dashboard | `src/loan_service.py`, `templates/books.html`, `templates/dashboard.html` (`feature-loans`) |
+| @Sirmen3410 | Overdue check logic, simulated e-mail notifications, log filtering | `src/notification_service.py`, `templates/notifications.html`, `tests` (`feature-notifications`) |
 
 Every member commits their own work from their own GitHub account.
 
@@ -71,13 +88,13 @@ Every member commits their own work from their own GitHub account.
 
 | What | Used for | Where |
 |---|---|---|
-| Flask | Web interface and routing | `app.py`, `templates/` |
+| Flask | Web interface and routing | `src/app.py`, `templates/` |
 | SQLite3 | Relational database storage | `src/database.py` |
 | pandas, Matplotlib | Statistics and dashboard charts | `src/loan_service.py`, `templates/dashboard.html` |
 | pytest | Unit testing core rules | `tests/` |
-| AI assistant (Gemini and Cloud) | Project guidance, architectural setup, Git troubleshooting, drafting | Project structure, notebook drafting |
+| AI assistant (Gemini and Claude) | Project guidance, architectural setup, Git troubleshooting, drafting | Project structure, notebook drafting |
 
 ## Reports and video
 
-- Final report: `reports/final_report.pdf`
+- Note: This README serves as the final project report.
 - Presentation video: link added at the final
