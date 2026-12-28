@@ -15,7 +15,7 @@
 
 ## What the project does
 
-A web-based library management system for librarians and registered members. Books, members, loans and reservations are stored in an SQLite database and handled by an object-oriented Python backend with a Flask web interface. Members can search the catalogue and borrow or return books under due-date rules; librarians manage the catalogue, see overdue loans and a statistics dashboard, and the system produces simulated e-mail warnings for overdue books.
+A web-based library management system for librarians and registered members. Books, members, loans and notifications are stored in an SQLite database and handled by an object-oriented Python backend with a Flask web interface. Members can search the catalogue and borrow or return books under due-date rules; librarians manage the catalogue, see overdue loans and a statistics dashboard, and the system produces simulated e-mail warnings for overdue books.
 
 ## How to install and run
 
@@ -77,8 +77,8 @@ pytest
 
 | Member | Main responsibilities | Main files / branches |
 |---|---|---|
-| @nazlinuralbayrak | Database schema, models (OOP), synthetic data population | `src/models.py`, `src/database.py`, `data/sample_books.csv`, `src/app.py`, `notebooks` (`feature-database-models`, `feature-app`) |
-| @MehmetAlikkk | Authentication, user roles (librarian/member), session management | `src/auth.py`, `templates/login.html`, `templates/register.html`, `templates/_navbar.html` (`feature-auth`, `feature-navbar`) |
+| @nazlinuralbayrak | Database schema, models (OOP), synthetic data population, Flask app skeleton and dashboard/notifications wiring | `src/models.py`, `src/database.py`, `data/sample_books.csv`, `src/app.py`, `notebooks` (`feature-database-models`, `feature-app`) |
+| @MehmetAlikkk | Authentication, user roles (librarian/member), session and role-based access, catalogue/borrow/return routes and role-based redirects in `src/app.py`, shared navbar with logout, auth tests | `src/auth.py`, `templates/login.html`, `templates/register.html`, `templates/_navbar.html` (`feature-auth`, `feature-navbar`) |
 | @yamanbalci | Book catalogue search, loan & return logic, statistics dashboard | `src/loan_service.py`, `templates/books.html`, `templates/dashboard.html` (`feature-loans`) |
 | @Sirmen3410 | Overdue check logic, simulated e-mail notifications, log filtering | `src/notification_service.py`, `templates/notifications.html`, `tests` (`feature-notifications`) |
 
